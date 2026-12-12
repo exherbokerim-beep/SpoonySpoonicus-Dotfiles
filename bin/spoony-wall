@@ -1,0 +1,11 @@
+#!/bin/sh
+# usage: spoony-wall [name]   (no name = restore last)
+dir="${SPOONY_WALLS:-$HOME/.local/share/spoonyspoonicus/wallpapers}"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/spoonyspoonicus"
+mkdir -p "$state"
+name="${1:-$(cat "$state/wall" 2>/dev/null || echo golden)}"
+[ -f "$dir/$name.mp4" ] || { echo "no wallpaper: $name" >&2; exit 1; }
+pkill -x mpvpaper
+mpvpaper -f -o "no-audio loop hwdec=auto panscan=1.0" '*' "$dir/$name.mp4"
+[ -f "$dir/thumbs/$name.jpg" ] && "$HOME/.local/bin/spoony-colors" "$dir/thumbs/$name.jpg"
+echo "$name" > "$state/wall"
