@@ -1,0 +1,5 @@
+[general]
+bar_width = 3
+bar_spacing = 1
+[color]
+theme = 'spoonyspoonicus'
