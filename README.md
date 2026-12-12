@@ -1,34 +1,61 @@
-# SpoonySpoonicus-Dotfiles
-Yall this is SpoonySpoonicus dotfiles.
-This Dotfiles inspired by gentoolarps I dont want beg someone for only wm dotfiles
-this dotfile needs Hyprland tiling WM
-Spoony supports Arch(or arch based distros except artix) Artix Fedora Gentoo with GURU overlay Nix OS
-How do we install it?
-first u need install git for clone my repo:
-git clone https://github.com/exherbokerim-beep/SpoonySpoonicus-Dotfiles.git
-and then cd onto it
-ls
-and look at file name and type:
-cd SpoonySpoonicus-Dotfiles
-and then type:
-bash install.sh
-if u use nix
-Add it to your flake.nix inputs:
-inputs.spoony.url = "path:/home/YOURNAME/SpoonySpoonicus";
-Make sure inputs reaches Home Manager, for example with home-manager.extraSpecialArgs = { inherit inputs; };.
-In configuration.nix:
-programs.hyprland.enable = true;
-programs.zsh.enable = true;
-security.polkit.enable = true;
-networking.networkmanager.enable = true;
-services.pipewire = { enable = true; pulse.enable = true; };
-Andd rebuild:
-sudo nixos-rebuild switch --flake /etc/nixos#YOURHOST
-Hook up your configs:
+# SpoonySpoonicus
 
-~/.config/hypr/hyprland.lua: require("spoonyspoonicus")
-~/.config/kitty/kitty.conf: include spoonyspoonicus.conf
-~/.zshrc: source ~/.config/zsh/spoonyspoonicus.zsh
-~/.config/cava/config: under [color], add theme = 'spoonyspoonicus'
-Neovim's init.lua, if you use it: require("spoonyspoonicus")
-anddd Finally u installed #SPOONY
+my hyprland rice. live wallpapers, glass blur, and everything changes color to match whatever wallpaper you pick.
+
+started as a larp. then it actually worked.
+
+## what you get
+
+- 11 live wallpapers, switch with SUPER+T
+- a quickshell bar (workspaces, media, wifi, volume, battery)
+- app menu, lockscreen, notifications, clipboard, screenshots
+- big desktop clock + music visualizer (SUPER+M if it's too much)
+- kitty, zsh, nvim, tmux, mpv, zathura, btop, cava, gtk colors
+- mitufetch, my own little fetch
+- an installer with a secret or two
+
+## heads up
+
+only tested on fedora so far, and not every new feature yet. arch, artix, gentoo and nix should work but nobody has tried. void later.
+
+you need hyprland 0.55+ with a lua config, and quickshell 0.3+.
+
+## install
+
+    ./install.sh --dry-run   # see what it'll install
+    ./install.sh
+
+arrows to move, space to tick, enter to go. on arch/artix get paru or yay first.
+
+already installed? tick "UPDATE only". it asks before touching files you changed.
+
+nix users: add the flake, import `homeModules.default` in home manager. install.sh isn't for you.
+
+## fedora people, read this
+
+fedora's ffmpeg can't play the wallpapers. enable [rpm fusion](https://rpmfusion.org/Configuration) (free), then:
+
+    sudo dnf swap ffmpeg-free ffmpeg --allowerasing
+    sudo dnf install hyprland-guiutils
+
+also install JetBrainsMono Nerd Font or the icons won't show.
+
+## keys
+
+    SUPER+T         wallpapers
+    SUPER+D         apps
+    SUPER+V         clipboard
+    SUPER+N         notifications
+    SUPER+M         desktop widgets
+    SUPER+L         lock
+    SUPER+SHIFT+S   screenshot
+
+## broke something?
+
+run `qs -c spoonyspoonicus` and read what it yells at you.
+
+stuck on the lockscreen: Ctrl+Alt+F3 and log in there.
+
+## credits
+
+look inspired by gentoolarp's dotfiles showcase. wallpapers and the sound in the installer belong to whoever made them, not me.
