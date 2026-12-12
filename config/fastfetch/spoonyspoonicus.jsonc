@@ -1,0 +1,15 @@
+{
+  "logo": { "type": "none" },
+  "display": { "separator": "  " },
+  "modules": [
+    "title", "separator",
+    { "type": "os", "key": "os    ", "keyColor": "yellow" },
+    { "type": "kernel", "key": "kernel", "keyColor": "yellow" },
+    { "type": "wm", "key": "wm    ", "keyColor": "magenta" },
+    { "type": "shell", "key": "shell ", "keyColor": "magenta" },
+    { "type": "terminal", "key": "term  ", "keyColor": "cyan" },
+    { "type": "memory", "key": "ram   ", "keyColor": "cyan" },
+    { "type": "uptime", "key": "up    ", "keyColor": "blue" },
+    "break", "colors"
+  ]
+}
