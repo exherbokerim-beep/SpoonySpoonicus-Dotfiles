@@ -1,0 +1,43 @@
+#!/bin/sh
+# mitufetch: tiny POSIX fetch.  mitufetch [--full|--no-art]
+share="${XDG_DATA_HOME:-$HOME/.local/share}/spoonyspoonicus"
+art="$share/mitu-small.txt"
+case "${1:-}" in --full) art="$share/mitu.txt" ;; --no-art) art="" ;; esac
+
+a="#f5a837"
+f="${XDG_STATE_HOME:-$HOME/.local/state}/spoonyspoonicus/colors"
+[ -r "$f" ] && read -r a _ < "$f"
+h=${a#\#}
+rgb=$(printf '%d;%d;%d' "0x$(echo "$h" | cut -c1-2)" "0x$(echo "$h" | cut -c3-4)" "0x$(echo "$h" | cut -c5-6)")
+
+os=$(. /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-unknown}")
+up=$(awk '{ s=int($1); printf "%dh %dm", s/3600, (s%3600)/60 }' /proc/uptime 2>/dev/null)
+mem=$(awk '/^MemTotal/{t=$2} /^MemAvailable/{v=$2} END { printf "%.1f / %.1f GiB", (t-v)/1048576, t/1048576 }' /proc/meminfo 2>/dev/null)
+cpu=$(awk -F': ' '/^model name/{ print $2; exit }' /proc/cpuinfo 2>/dev/null)
+info="${USER:-$(id -un)}@$(uname -n)
+--------------------
+os      $os
+kernel  $(uname -r)
+wm      ${XDG_CURRENT_DESKTOP:-unknown}
+shell   $(basename "${SHELL:-sh}")
+term    ${TERM:-unknown}
+cpu     ${cpu:-unknown}
+ram     $mem
+uptime  $up"
+
+cols=$(tput cols 2>/dev/null || echo 80)
+w=0
+[ -r "$art" ] && w=$(awk '{ if (length($0)>m) m=length($0) } END { print m+0 }' "$art")
+show() { printf '%s\n' "$info"; }
+[ "$w" -gt 0 ] && [ "$cols" -ge "$w" ] || { printf '\033[38;2;%sm' "$rgb"; show; printf '\033[0m'; exit 0; }
+
+if [ "$cols" -ge $((w + 40)) ]; then
+  INFO="$info" awk -v w="$w" -v c="$rgb" '
+    BEGIN { n=split(ENVIRON["INFO"], I, "\n") }
+    { A[NR]=$0 }
+    END { off=int((NR-n)/2); if (off<0) off=0
+      m = NR>n ? NR : n
+      for (i=1; i<=m; i++) printf "\033[38;2;%sm%-*s\033[0m   %s\n", c, w, A[i], (i>off ? I[i-off] : "") }' "$art"
+else
+  printf '\033[38;2;%sm' "$rgb"; cat "$art"; printf '\033[0m'; show
+fi
