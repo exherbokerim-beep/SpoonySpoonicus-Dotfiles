@@ -1,0 +1,98 @@
+#!/bin/sh
+# usage: spoony-colors <preview.jpg>  -- paints the whole rice from a wallpaper
+[ -f "$1" ] || exit 1
+state="${XDG_STATE_HOME:-$HOME/.local/state}/spoonyspoonicus"; c="${XDG_CONFIG_HOME:-$HOME/.config}"
+mkdir -p "$state" "$c/kitty" "$c/btop/themes" "$c/cava/themes"
+set -- $(ffmpeg -nostdin -v error -i "$1" -vf scale=48:27 -frames:v 1 -f rawvideo -pix_fmt rgb24 - |
+  od -An -v -tu1 -w3 | awk '
+  { r=$1; g=$2; b=$3; mx=r>g?r:g; mx=mx>b?mx:b; mn=r<g?r:g; mn=mn<b?mn:b; d=mx-mn
+    if (d==0) next
+    if (mx==r) h=(g-b)/d; else if (mx==g) h=2+(b-r)/d; else h=4+(r-g)/d
+    if (h<0) h+=6
+    k=int(h*2); w=(d/mx)*(d/255); W[k]+=w; R[k]+=r*w; G[k]+=g*w; B[k]+=b*w }
+  function mix(r,g,b,t,p) { return sprintf("#%02x%02x%02x", r+(t-r)*p, g+(t-g)*p, b+(t-b)*p) }
+  END { best=-1; for (k in W) if (best<0 || W[k]>W[best]) best=k
+    if (best<0) { r=200; g=200; b=210 } else { r=R[best]/W[best]; g=G[best]/W[best]; b=B[best]/W[best] }
+    m=r>g?r:g; m=m>b?m:b; s=245/m; r*=s; g*=s; b*=s
+    if (.3*r+.6*g+.1*b < 120) { r+=(255-r)*.3; g+=(255-g)*.3; b+=(255-b)*.3 }
+    print mix(r,g,b,0,0), mix(r,g,b,255,.4), mix(r,g,b,0,.3), mix(r,g,b,0,.91) }')
+a=$1; light=$2; dark=$3; bg=$4
+[ -n "$bg" ] || exit 1
+printf '%s %s\n' "$a" "$bg" > "$state/colors"
+cat > "$c/kitty/spoonyspoonicus-colors.conf" <<K
+background $bg
+cursor $a
+selection_background $dark
+active_tab_background $a
+color3 $a
+color4 $dark
+color5 $light
+color6 $a
+color11 $light
+color12 $a
+color13 $light
+color14 $light
+K
+cat > "$c/btop/themes/spoonyspoonicus-wall.theme" <<B
+theme[main_bg]=""
+theme[main_fg]="#eae4f0"
+theme[title]="$a"
+theme[hi_fg]="$light"
+theme[selected_bg]="$dark"
+theme[selected_fg]="#ffffff"
+theme[cpu_box]="$a"
+theme[mem_box]="$a"
+theme[net_box]="$a"
+theme[proc_box]="$a"
+B
+printf "[color]\ngradient = 1\ngradient_color_1 = '%s'\ngradient_color_2 = '%s'\ngradient_color_3 = '%s'\n" "$dark" "$a" "$light" > "$c/cava/themes/spoonyspoonicus"
+mkdir -p "$c/tmux" "$c/mpv" "$c/zathura" "$c/gtk-3.0" "$c/gtk-4.0"
+cat > "$c/tmux/spoonyspoonicus.conf" <<T
+set -g mouse on
+set -g base-index 1
+set -g default-terminal "tmux-256color"
+set -g status-style "bg=default,fg=$a"
+set -g status-left " 🥄 #S  "
+set -g status-right "%H:%M "
+set -g window-status-format " #I #W "
+set -g window-status-current-format "#[bg=$a,fg=$bg,bold] #I #W "
+set -g pane-border-style "fg=$dark"
+set -g pane-active-border-style "fg=$a"
+set -g message-style "bg=$a,fg=$bg"
+T
+cat > "$c/mpv/spoonyspoonicus.conf" <<M
+osd-color='$a'
+osd-outline-color='$bg'
+osd-font='JetBrainsMono Nerd Font'
+M
+cat > "$c/zathura/spoonyspoonicus" <<Z
+set default-bg "$bg"
+set statusbar-bg "$bg"
+set statusbar-fg "$a"
+set inputbar-bg "$bg"
+set inputbar-fg "$a"
+set highlight-active-color "$a"
+set selection-clipboard clipboard
+Z
+for g in gtk-3.0 gtk-4.0; do cat > "$c/$g/spoonyspoonicus.css" <<G
+@define-color accent_color $a;
+@define-color accent_bg_color $a;
+@define-color accent_fg_color $bg;
+@define-color theme_selected_bg_color $a;
+@define-color theme_selected_fg_color $bg;
+@define-color window_bg_color $bg;
+@define-color window_fg_color #eae4f0;
+@define-color view_bg_color $bg;
+@define-color view_fg_color #eae4f0;
+@define-color headerbar_bg_color $bg;
+@define-color headerbar_fg_color #eae4f0;
+G
+done
+command -v tmux >/dev/null && tmux source-file "$c/tmux/spoonyspoonicus.conf" 2>/dev/null
+
+mkdir -p "$c/zsh"
+printf "export FZF_DEFAULT_OPTS='--color=hl:%s,hl+:%s,pointer:%s,prompt:%s,border:%s'\n" "$a" "$light" "$a" "$a" "$dark" > "$c/zsh/spoonyspoonicus-colors.zsh"
+
+pkill -USR1 -x kitty; pkill -USR2 -x cava
+command -v hyprctl >/dev/null && hyprctl eval "hl.config({ general = { col = { active_border = { colors = { 'rgb(${a#\#})', 'rgb(${light#\#})', 'rgb(${dark#\#})' }, angle = 45 }, inactive_border = 'rgb(${bg#\#})' } } })" >/dev/null 2>&1
+exit 0
